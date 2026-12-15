@@ -23,7 +23,7 @@ from reportlab.platypus import (BaseDocTemplate, CondPageBreak, Frame, FrameBrea
 
 # ------------------------------------------------------------------ AUTHOR
 AUTHOR = ["[Your Name]", "[Department]", "[University]", "[email address]"]
-CODE_LINK = "[add your GitHub link here]"
+CODE_LINK = "https://github.com/Ahsan090/naive-bayes-ids-statistics"
 
 ROOT = Path(__file__).resolve().parent.parent
 R = json.loads((ROOT / "results" / "results.json").read_text())
