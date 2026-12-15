@@ -18,12 +18,17 @@ The experiments take about five minutes and write `results/results.json`.
 `build_paper.py` draws the figures and writes the PDF. It uses the Times New Roman
 fonts in `C:/Windows/Fonts`, so on another system change the font paths.
 
+## Interactive results page
+https://ahsan090.github.io/naive-bayes-ids-statistics/ shows the data, model comparison, confusion matrices,
+cross-validation and a base-rate simulation. Rebuild with `python -P src/build_site.py`.
+
 ## Contents
 | Path | Purpose |
 |---|---|
 | `src/profile_data.py` | row counts, missing and negative values, duplicates |
 | `src/experiments.py` | reproduction, models, statistical tests (seed 42) |
 | `src/build_paper.py` | figures and two-column PDF |
+| `src/build_site.py` | builds the interactive results page in `docs/` (GitHub Pages) |
 | `results/results.json` | every number reported in the paper |
 
 ## Base study

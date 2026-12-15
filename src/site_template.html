@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naive Bayes for intrusion detection: interactive results</title>
+<style>
+:root{--bg:#fafaf8;--fg:#1d1d1b;--mut:#62625c;--card:#fff;--line:#dcdcd4;--a:#2a5db0;--b:#d9822b;--c:#b23a48;--g:#8c8c84}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--fg:#ececea;--mut:#a3a39c;--card:#202020;--line:#3a3a36;--a:#6b9be0;--b:#e8a45c;--c:#e07a86;--g:#77776f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,"Times New Roman",serif}
+main{max-width:980px;margin:0 auto;padding:24px 18px 80px}
+h1{font-size:1.9rem;line-height:1.2;margin:.2em 0}
+h2{font-size:1.35rem;margin:2.2em 0 .3em;border-top:1px solid var(--line);padding-top:1em}
+p.lede,.note{color:var(--mut)}
+.note{font-size:.9rem}
+a{color:var(--a)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:16px 0}
+.kpi b{display:block;font-size:1.7rem;font-family:system-ui,sans-serif}
+.kpi span{color:var(--mut);font-size:.88rem}
+label{font:600 .85rem system-ui,sans-serif}
+select,input[type=range],button{font:inherit;font-family:system-ui,sans-serif;font-size:.9rem}
+select,button{padding:4px 8px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px}
+button{cursor:pointer}
+svg text{font-family:system-ui,sans-serif;fill:var(--fg)}
+.mut{fill:var(--mut)!important}
+table{border-collapse:collapse;width:100%;font:.88rem system-ui,sans-serif}
+th,td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+.slider{display:grid;grid-template-columns:200px 1fr 90px;gap:10px;align-items:center;margin:6px 0}
+.tip{position:fixed;pointer-events:none;background:var(--fg);color:var(--bg);padding:4px 8px;border-radius:4px;font:12px system-ui,sans-serif;display:none;z-index:9}
+canvas{max-width:100%;image-rendering:pixelated;border:1px solid var(--line)}
+.leg i{display:inline-block;width:11px;height:11px;margin:0 4px 0 12px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<main>
+<h1>Naive Bayes variants for intrusion detection: a statistical re-evaluation</h1>
+<p class="lede">Interactive companion to the paper. It re-tests the Naive Bayes comparison of Ige and Kiekintveld (arXiv:2308.11834) on the CIC-IDS2017 Wednesday traffic file. Every number on this page comes from <code>results/results.json</code>, produced by the scripts in the repository.</p>
+<p><a href="https://github.com/Ahsan090/naive-bayes-ids-statistics">Code and instructions</a> &middot; <a href="Naive_Bayes_IDS_Paper.pdf">Paper (PDF)</a></p>
+
+<div class="kpis" id="kpis"></div>
+
+<h2>1. The data</h2>
+<p>The Wednesday file holds web denial-of-service attacks mixed with normal traffic. Each row is one network flow described by packet counts, sizes and timings. <span id="dupnote"></span></p>
+<div class="card"><div class="row"><label>View <select id="dsView"><option value="clean">After removing duplicates</option><option value="raw">Raw file</option></select></label><label><input type="checkbox" id="dsLog"> log scale</label></div><div id="dsChart"></div>
+<p class="note">Heartbleed has only 11 flows, so any score on that class is very uncertain. The paper reports this with confidence intervals.</p></div>
+
+<h2>2. Comparing the models</h2>
+<p>Pick a metric. Bars are the hold-out score with its 95% confidence interval where the paper computed one. The dashed line is a classifier that always answers "normal". Accuracy alone can look good for a model that is useless on attacks, which is why the paper also reports balanced accuracy, macro-F1 and MCC.</p>
+<div class="card"><div class="row"><label>Metric <select id="metric"></select></label></div><div id="modelChart"></div><div id="metricHelp" class="note"></div></div>
+
+<h2>3. Where each model goes wrong</h2>
+<div class="card"><div class="row"><label>Model <select id="cmModel"></select></label></div><div id="cmChart"></div>
+<p class="note">Rows are the true class, columns what the model predicted, each row scaled to 100%. A strong diagonal means the model finds that class.</p></div>
+
+<h2>4. How much does data handling matter?</h2>
+<p>The same seven models, trained under three data set-ups. Keeping duplicate rows lets near-copies of test flows sit in the training set, which inflates scores. The paper's point is that this choice alone can change a ranking.</p>
+<div class="card"><div class="row"><label>Set-up <select id="sens"></select></label><label>Score <select id="sensMetric"><option value="accuracy">Accuracy</option><option value="macro_f1">Macro-F1</option></select></label></div><div id="sensChart"></div></div>
+
+<h2>5. Does adding features help?</h2>
+<div class="card"><div id="featChart"></div><p class="note">Macro-F1 against the number of top-ranked features (ranked by chi-squared). More features do not always help Naive Bayes: correlated features are counted twice.</p></div>
+
+<h2>6. Is the difference real? Cross-validation</h2>
+<p>Ten-fold cross-validation, one dot per fold. The Friedman test asks whether the models' rankings across folds differ by more than chance would explain.</p>
+<div class="card"><div class="row"><label>Score <select id="cvMetric"></select></label></div><div id="cvChart"></div><div id="friedman" class="note"></div></div>
+
+<h2>7. Simulation: how many alarms are real?</h2>
+<p>Bayes' theorem links a detector's error rates to how trustworthy an alarm is. If attacks are rare, even a good detector raises mostly false alarms. Set the share of flows that are attacks and the detector's rates; the dots show one random batch of 10,000 flows.</p>
+<div class="card">
+<div class="row"><label>Start from model <select id="simModel"></select></label><button id="rerun">Draw new batch</button></div>
+<div class="slider"><label>Attack share of traffic</label><input type="range" id="prev" min="0" max="1000" value="400"><b id="prevV"></b></div>
+<div class="slider"><label>Detection rate (attacks caught)</label><input type="range" id="det" min="0" max="1000" value="906"><b id="detV"></b></div>
+<div class="slider"><label>False-alarm rate (normal flagged)</label><input type="range" id="fa" min="0" max="1000" value="85"><b id="faV"></b></div>
+<p id="ppv" style="font-size:1.1rem"></p>
+<canvas id="dots" width="500" height="200"></canvas>
+<p class="leg"><i style="background:#2a5db0"></i>caught attack <i style="background:#d9822b"></i>false alarm <i style="background:#b23a48"></i>missed attack <i style="background:#c9c9c0"></i>normal, no alarm</p>
+<p class="note">Positive predictive value = D&middot;p / (D&middot;p + F&middot;(1&minus;p)), where p is the attack share, D the detection rate and F the false-alarm rate. At the 0.1% setting the best model's alarms are only about 1% real.</p>
+</div>
+
+<h2>About these results</h2>
+<p class="note">One data file (one day of traffic), one random split plus cross-validation, one random seed (42). Results show how these Naive Bayes variants behave here, not how they would perform on other networks. Full method, tests and limitations are in the paper.</p>
+</main>
+<div class="tip" id="tip"></div>
+<script>
+const R = __DATA__;
+const $ = id => document.getElementById(id);
+const fmt = (x,d=1) => (100*x).toFixed(d)+'%';
+const CL = Object.keys(R.holdout.GNB.recall);
+const NAMES = Object.keys(R.holdout).filter(m=>m!=='Majority');
+const LAB = {GNB:'Gaussian','GNB-log':'Gaussian, log','BNB-zero':'Bernoulli >0','BNB-median':'Bernoulli median','MNB-raw':'Multinomial raw','MNB-scaled':'Multinomial scaled','CatNB-decile':'Categorical deciles'};
+const lab = m => LAB[m]||m;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const tip = $('tip');
+function hover(el, html){
+  el.addEventListener('mousemove',e=>{tip.innerHTML=html;tip.style.display='block';tip.style.left=(e.clientX+12)+'px';tip.style.top=(e.clientY+12)+'px'});
+  el.addEventListener('mouseleave',()=>tip.style.display='none');
+}
+const NS='http://www.w3.org/2000/svg';
+function svg(w,h){const s=document.createElementNS(NS,'svg');s.setAttribute('viewBox',`0 0 ${w} ${h}`);s.setAttribute('width','100%');return s}
+function add(p,t,a,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.appendChild(e);return e}
+
+// KPIs
+const H=R.holdout;
+$('kpis').innerHTML=[
+ [R.n_raw.toLocaleString(),'flows in the raw file'],
+ [R.n_duplicates.toLocaleString(),'duplicate rows removed'],
+ [fmt(H.GNB.accuracy),'Gaussian NB accuracy, cleaned data'],
+ [fmt(H['GNB-log'].accuracy),'Gaussian NB after log transform'],
+ [fmt(H['CatNB-decile'].accuracy),'best model: Naive Bayes on decile bins'],
+ [fmt(H.Majority.accuracy),'"always normal" baseline'],
+].map(([a,b])=>`<div class="card kpi"><b>${a}</b><span>${b}</span></div>`).join('');
+$('dupnote').textContent=`After removing ${R.n_duplicates.toLocaleString()} duplicate rows, ${R.n_clean.toLocaleString()} flows remain and ${R.n_features} features are used.`;
+
+// 1. class counts
+function drawDS(){
+  const raw=$('dsView').value==='raw', log=$('dsLog').checked;
+  const vals=raw?R.class_counts_raw:R.class_counts_clean;
+  const W=900,Hh=260,L=130,T=10,B=30; const s=svg(W,Hh);
+  const f=v=>log?Math.log10(v+1):v, mx=f(Math.max(...vals));
+  vals.forEach((v,i)=>{
+    const y=T+i*((Hh-T-B)/6), bh=(Hh-T-B)/6-8, w=(W-L-110)*f(v)/mx;
+    add(s,'text',{x:L-8,y:y+bh/2+4,'text-anchor':'end','font-size':13},CL[i]);
+    const r=add(s,'rect',{x:L,y,width:Math.max(w,1),height:bh,fill:i?css('--b'):css('--a'),rx:2});
+    add(s,'text',{x:L+w+6,y:y+bh/2+4,'font-size':12,class:'mut'},v.toLocaleString());
+    hover(r,`${CL[i]}: ${v.toLocaleString()} flows (${(100*v/vals.reduce((a,b)=>a+b)).toFixed(2)}%)`);
+  });
+  $('dsChart').replaceChildren(s);
+}
+['dsView','dsLog'].forEach(i=>$(i).addEventListener('change',drawDS));
+
+// 2. models
+const METRICS={accuracy:['Accuracy','Share of flows classified correctly. Misleading when one class dominates.'],balanced_accuracy:['Balanced accuracy','Average recall over the six classes, so rare classes count as much as common ones.'],macro_f1:['Macro-F1','Average F1 over the six classes. Penalises ignoring small classes.'],mcc:['MCC','Matthews correlation coefficient: 0 is no better than chance, 1 is perfect. Robust to class imbalance.'],detection_rate:['Detection rate','Share of attack flows flagged as any attack.'],false_alarm_rate:['False-alarm rate','Share of normal flows wrongly flagged as an attack. Lower is better.']};
+$('metric').innerHTML=Object.entries(METRICS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+function drawModels(){
+  const m=$('metric').value; $('metricHelp').textContent=METRICS[m][1];
+  const W=900,Hh=330,L=150,T=10,B=30,N=NAMES.length; const s=svg(W,Hh);
+  for(let t=0;t<=1;t+=.25){const x=L+(W-L-30)*t;add(s,'line',{x1:x,x2:x,y1:T,y2:Hh-B,stroke:css('--line')});add(s,'text',{x,y:Hh-10,'text-anchor':'middle','font-size':11,class:'mut'},Math.round(t*100)+'%')}
+  const X=v=>L+(W-L-30)*v;
+  NAMES.forEach((n,i)=>{
+    const y=T+i*((Hh-T-B)/N), bh=(Hh-T-B)/N-10, v=H[n][m];
+    add(s,'text',{x:L-8,y:y+bh/2+4,'text-anchor':'end','font-size':13},lab(n));
+    const r=add(s,'rect',{x:L,y,width:X(v)-L,height:bh,fill:n==='CatNB-decile'?css('--a'):css('--g'),rx:2});
+    const ci=H[n].ci&&H[n].ci[m];
+    if(ci){add(s,'line',{x1:X(ci[0]),x2:X(ci[1]),y1:y+bh/2,y2:y+bh/2,stroke:css('--fg'),'stroke-width':2});}
+    add(s,'text',{x:X(v)+6,y:y+bh/2+4,'font-size':12},fmt(v));
+    hover(r,`${lab(n)}: ${fmt(v,2)}${ci?` (95% CI ${fmt(ci[0],2)} to ${fmt(ci[1],2)})`:''}`);
+  });
+  const b=H.Majority[m]; if(m!=='detection_rate'&&m!=='false_alarm_rate'){add(s,'line',{x1:X(b),x2:X(b),y1:T,y2:Hh-B,stroke:css('--c'),'stroke-dasharray':'5 4','stroke-width':1.5});add(s,'text',{x:X(b)+4,y:Hh-B-4,'font-size':11,fill:css('--c')},'always normal')}
+  $('modelChart').replaceChildren(s);
+}
+$('metric').addEventListener('change',drawModels);
+
+// 3. confusion
+$('cmModel').innerHTML=['Majority',...NAMES].map(n=>`<option value="${n}"${n==='CatNB-decile'?' selected':''}>${lab(n)}</option>`).join('');
+function drawCM(){
+  const n=$('cmModel').value, cm=H[n].cm, W=900,Hh=360,L=150,T=40,cw=(W-L-20)/6,ch=(Hh-T-10)/6; const s=svg(W,Hh);
+  cm.forEach((row,i)=>{const tot=row.reduce((a,b)=>a+b)||1;
+    add(s,'text',{x:L-8,y:T+i*ch+ch/2+4,'text-anchor':'end','font-size':12},CL[i]);
+    row.forEach((v,j)=>{const p=v/tot, x=L+j*cw,y=T+i*ch;
+      const r=add(s,'rect',{x,y,width:cw-2,height:ch-2,fill:css('--a'),'fill-opacity':.08+.92*p,rx:2});
+      add(s,'text',{x:x+cw/2,y:y+ch/2+4,'text-anchor':'middle','font-size':12,fill:p>.55?'#fff':css('--fg')},p>=.005?Math.round(100*p):'');
+      hover(r,`True ${CL[i]} predicted as ${CL[j]}: ${v.toLocaleString()} flows (${(100*p).toFixed(1)}% of that class)`);
+    });});
+  CL.forEach((c,j)=>add(s,'text',{x:L+j*cw+cw/2,y:T-10,'text-anchor':'middle','font-size':11,class:'mut'},c.replace('DoS ','')));
+  $('cmChart').replaceChildren(s);
+}
+$('cmModel').addEventListener('change',drawCM);
+
+// 4. sensitivity
+$('sens').innerHTML=Object.keys(R.sensitivity).map(k=>`<option>${k}</option>`).join('');
+function drawSens(){
+  const k=$('sens').value,m=$('sensMetric').value,W=900,Hh=300,L=150,T=10,B=30,N=NAMES.length; const s=svg(W,Hh);
+  const X=v=>L+(W-L-30)*v;
+  for(let t=0;t<=1;t+=.25){add(s,'line',{x1:X(t),x2:X(t),y1:T,y2:Hh-B,stroke:css('--line')});add(s,'text',{x:X(t),y:Hh-10,'text-anchor':'middle','font-size':11,class:'mut'},Math.round(t*100)+'%')}
+  NAMES.forEach((n,i)=>{const y=T+i*((Hh-T-B)/N),bh=(Hh-T-B)/N-10,v=R.sensitivity[k][n][m],base=R.sensitivity.cleaned[n][m];
+    add(s,'text',{x:L-8,y:y+bh/2+4,'text-anchor':'end','font-size':13},lab(n));
+    const r=add(s,'rect',{x:L,y,width:X(v)-L,height:bh,fill:css('--b'),rx:2});
+    add(s,'text',{x:X(v)+6,y:y+bh/2+4,'font-size':12},fmt(v));
+    if(k!=='cleaned')add(s,'line',{x1:X(base),x2:X(base),y1:y-2,y2:y+bh+2,stroke:css('--fg'),'stroke-width':2});
+    hover(r,`${lab(n)}: ${fmt(v,2)}${k!=='cleaned'?` (cleaned set-up: ${fmt(base,2)})`:''}`);});
+  $('sensChart').replaceChildren(s);
+}
+['sens','sensMetric'].forEach(i=>$(i).addEventListener('change',drawSens));
+
+// 5. features
+function drawFeat(){
+  const W=900,Hh=320,L=50,T=15,B=40,k=R.feature_study.k,s=svg(W,Hh);
+  const X=i=>L+(W-L-130)*i/(k.length-1), Y=v=>Hh-B-(Hh-T-B)*v;
+  for(let t=0;t<=1;t+=.25){add(s,'line',{x1:L,x2:W-130,y1:Y(t),y2:Y(t),stroke:css('--line')});add(s,'text',{x:L-6,y:Y(t)+4,'text-anchor':'end','font-size':11,class:'mut'},Math.round(t*100)+'%')}
+  k.forEach((v,i)=>add(s,'text',{x:X(i),y:Hh-18,'text-anchor':'middle','font-size':11,class:'mut'},v));
+  add(s,'text',{x:(L+W-130)/2,y:Hh-2,'text-anchor':'middle','font-size':12,class:'mut'},'number of features');
+  const cols=[css('--g'),css('--a'),css('--c'),css('--b'),'#3a8a6a'];
+  const ends=Object.entries(R.feature_study.macro_f1).map(([n,a])=>[n,a[a.length-1]]).sort((a,b)=>b[1]-a[1]);
+  const ly={};let last=-99;ends.forEach(([n,v])=>{let y=Y(v);if(y-last<15)y=last+15;ly[n]=y;last=y});
+  Object.entries(R.feature_study.macro_f1).forEach(([n,arr],j)=>{
+    const d=arr.map((v,i)=>`${i?'L':'M'}${X(i)},${Y(v)}`).join(' ');
+    add(s,'path',{d,fill:'none',stroke:cols[j],'stroke-width':2});
+    arr.forEach((v,i)=>{const c=add(s,'circle',{cx:X(i),cy:Y(v),r:4,fill:cols[j]});hover(c,`${lab(n)}, ${k[i]} features: macro-F1 ${fmt(v,1)}`)});
+    add(s,'text',{x:W-124,y:ly[n]+4,'font-size':12,fill:cols[j]},lab(n));
+  });
+  $('featChart').replaceChildren(s);
+}
+
+// 6. CV
+const CVM=Object.keys(R.cv.GNB);
+$('cvMetric').innerHTML=CVM.map(k=>`<option value="${k}"${k==='mcc'?' selected':''}>${(METRICS[k]||[k])[0]}</option>`).join('');
+function drawCV(){
+  const m=$('cvMetric').value,W=900,Hh=330,L=150,T=10,B=30,N=NAMES.length,s=svg(W,Hh),X=v=>L+(W-L-30)*v;
+  for(let t=0;t<=1;t+=.25){add(s,'line',{x1:X(t),x2:X(t),y1:T,y2:Hh-B,stroke:css('--line')});add(s,'text',{x:X(t),y:Hh-10,'text-anchor':'middle','font-size':11,class:'mut'},Math.round(t*100)+'%')}
+  NAMES.forEach((n,i)=>{const y=T+i*((Hh-T-B)/N)+((Hh-T-B)/N-10)/2;
+    add(s,'text',{x:L-8,y:y+4,'text-anchor':'end','font-size':13},lab(n));
+    R.cv[n][m].forEach((v,f)=>{const c=add(s,'circle',{cx:X(v),cy:y,r:4,fill:n==='CatNB-decile'?css('--a'):css('--g'),'fill-opacity':.7});hover(c,`${lab(n)}, fold ${f+1}: ${fmt(v,2)}`)});});
+  $('cvChart').replaceChildren(s);
+  const f=R.friedman[m];
+  $('friedman').innerHTML=f?`Friedman test on ${(METRICS[m]||[m])[0]}: &chi;&sup2; = ${f.chi2.toFixed(1)}, p = ${f.p.toExponential(1)}, Kendall's W = ${f.kendall_w.toFixed(2)}. Mean ranks (1 is best): ${Object.entries(f.mean_rank).sort((a,b)=>a[1]-b[1]).map(([n,r])=>lab(n)+' '+r.toFixed(1)).join(', ')}.`:'The Friedman test was run on accuracy, macro-F1 and MCC.';
+}
+$('cvMetric').addEventListener('change',drawCV);
+
+// 7. Bayes simulation
+$('simModel').innerHTML=NAMES.map(n=>`<option value="${n}"${n==='CatNB-decile'?' selected':''}>${lab(n)}</option>`).join('');
+const pv=v=>Math.pow(10,-3+3*(v/1000)); // 0.1% .. 100% on log slider
+let seed=7; const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+function sim(){
+  const p=Math.min(pv(+$('prev').value),.99), D=$('det').value/1000, F=$('fa').value/1000;
+  $('prevV').textContent=(100*p).toFixed(p<.01?2:1)+'%';$('detV').textContent=fmt(D);$('faV').textContent=fmt(F);
+  const ppv=D*p/(D*p+F*(1-p)||1);
+  const n=10000,cols=100,c=$('dots'),x=c.getContext('2d'),z=5;
+  const counts={tp:0,fp:0,fn:0,tn:0},cells=[];
+  for(let i=0;i<n;i++){const atk=rnd()<p,al=rnd()<(atk?D:F);const k=atk?(al?'tp':'fn'):(al?'fp':'tn');counts[k]++;cells.push(k)}
+  const col={tp:'#2a5db0',fp:'#d9822b',fn:'#b23a48',tn:'#c9c9c0'};
+  // draw: alarms and misses first so they are visible
+  const order=['tp','fp','fn','tn'];let idx=0;x.clearRect(0,0,c.width,c.height);
+  order.forEach(k=>{for(let i=0;i<counts[k];i++,idx++){x.fillStyle=col[k];x.fillRect((idx%cols)*z,Math.floor(idx/cols)*z*2,z-1,z*2-2)}});
+  const alarms=counts.tp+counts.fp;
+  $('ppv').innerHTML=`Expected: <b>${fmt(ppv,1)}</b> of alarms are real attacks. This batch: ${counts.tp} real of ${alarms} alarms${alarms?` (<b>${fmt(counts.tp/alarms,1)}</b>)`:''}; ${counts.fn} attacks missed.`;
+}
+$('simModel').addEventListener('change',()=>{const m=H[$('simModel').value];$('det').value=Math.round(1000*m.detection_rate);$('fa').value=Math.round(1000*m.false_alarm_rate);seed=7;sim()});
+['prev','det','fa'].forEach(i=>$(i).addEventListener('input',()=>{seed=7;sim()}));
+$('rerun').addEventListener('click',()=>{seed=(Math.random()*4e9)>>>0;sim()});
+
+function all(){drawDS();drawModels();drawCM();drawSens();drawFeat();drawCV();
+  const m=H[$('simModel').value];$('det').value=Math.round(1000*m.detection_rate);$('fa').value=Math.round(1000*m.false_alarm_rate);sim()}
+all();
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',all);
+</script>
+</body>
+</html>
