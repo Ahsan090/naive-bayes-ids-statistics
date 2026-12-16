@@ -57,11 +57,11 @@ canvas{max-width:100%;image-rendering:pixelated;border:1px solid var(--line)}
 <p class="note">Rows are the true class, columns what the model predicted, each row scaled to 100%. A strong diagonal means the model finds that class.</p></div>
 
 <h2>4. How much does data handling matter?</h2>
-<p>The same seven models, trained under three data set-ups. Keeping duplicate rows lets near-copies of test flows sit in the training set, which inflates scores. The paper's point is that this choice alone can change a ranking.</p>
+<p>The same seven models, trained under three data set-ups: cleaned, with duplicate rows kept, and with the destination port added. Keeping duplicates lets identical flows appear in both the training and test data. The effect can be large and does not always go the same way: five of the seven models score lower in accuracy with duplicates (raw Multinomial falls from 64.7% to 43.0%), while two score slightly higher.</p>
 <div class="card"><div class="row"><label>Set-up <select id="sens"></select></label><label>Score <select id="sensMetric"><option value="accuracy">Accuracy</option><option value="macro_f1">Macro-F1</option></select></label></div><div id="sensChart"></div></div>
 
 <h2>5. Does adding features help?</h2>
-<div class="card"><div id="featChart"></div><p class="note">Macro-F1 against the number of top-ranked features (ranked by chi-squared). More features do not always help Naive Bayes: correlated features are counted twice.</p></div>
+<div class="card"><div id="featChart"></div><p class="note">Macro-F1 against the number of top-ranked features (ranked by Cram&eacute;r's V, an effect size calculated from the chi-squared statistic). More features do not always help Naive Bayes: correlated features are counted twice.</p></div>
 
 <h2>6. Is the difference real? Cross-validation</h2>
 <p>Ten-fold cross-validation, one dot per fold. The Friedman test asks whether the models' rankings across folds differ by more than chance would explain.</p>
@@ -75,7 +75,7 @@ canvas{max-width:100%;image-rendering:pixelated;border:1px solid var(--line)}
 <div class="slider"><label>Detection rate (attacks caught)</label><input type="range" id="det" min="0" max="1000" value="906"><b id="detV"></b></div>
 <div class="slider"><label>False-alarm rate (normal flagged)</label><input type="range" id="fa" min="0" max="1000" value="85"><b id="faV"></b></div>
 <p id="ppv" style="font-size:1.1rem"></p>
-<canvas id="dots" width="500" height="200"></canvas>
+<canvas id="dots" width="500" height="500"></canvas>
 <p class="leg"><i style="background:#2a5db0"></i>caught attack <i style="background:#d9822b"></i>false alarm <i style="background:#b23a48"></i>missed attack <i style="background:#c9c9c0"></i>normal, no alarm</p>
 <p class="note">Positive predictive value = D&middot;p / (D&middot;p + F&middot;(1&minus;p)), where p is the attack share, D the detection rate and F the false-alarm rate. At the 0.1% setting the best model's alarms are only about 1% real.</p>
 </div>
@@ -233,7 +233,7 @@ function sim(){
   const col={tp:'#2a5db0',fp:'#d9822b',fn:'#b23a48',tn:'#c9c9c0'};
   // draw: alarms and misses first so they are visible
   const order=['tp','fp','fn','tn'];let idx=0;x.clearRect(0,0,c.width,c.height);
-  order.forEach(k=>{for(let i=0;i<counts[k];i++,idx++){x.fillStyle=col[k];x.fillRect((idx%cols)*z,Math.floor(idx/cols)*z*2,z-1,z*2-2)}});
+  order.forEach(k=>{for(let i=0;i<counts[k];i++,idx++){x.fillStyle=col[k];x.fillRect((idx%cols)*z,Math.floor(idx/cols)*z,z-1,z-1)}});
   const alarms=counts.tp+counts.fp;
   $('ppv').innerHTML=`Expected: <b>${fmt(ppv,1)}</b> of alarms are real attacks. This batch: ${counts.tp} real of ${alarms} alarms${alarms?` (<b>${fmt(counts.tp/alarms,1)}</b>)`:''}; ${counts.fn} attacks missed.`;
 }
