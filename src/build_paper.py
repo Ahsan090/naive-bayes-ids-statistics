@@ -33,7 +33,7 @@ ROOT = Path(__file__).resolve().parent.parent
 R = json.loads((ROOT / "results" / "results.json").read_text())
 FIG = ROOT / "paper" / "figures"
 FIG.mkdir(parents=True, exist_ok=True)
-OUT = ROOT / "paper" / "Naive_Bayes_IDS_Paper.pdf"
+OUT = ROOT / "paper" / "Group1_Naive_Bayes_Intrusion_Detection.pdf"
 
 SHORT = ["Benign", "slowloris", "Slowhttp", "Hulk", "GoldenEye", "Heartbleed"]
 CLASSES = ["BENIGN", "DoS slowloris", "DoS Slowhttptest", "DoS Hulk",

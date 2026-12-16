@@ -1,6 +1,6 @@
 # Naive Bayes variants for intrusion detection: a statistical re-evaluation
 
-Code for the paper in `paper/Naive_Bayes_IDS_Paper.pdf`.
+Code for the paper in `paper/Group1_Naive_Bayes_Intrusion_Detection.pdf`.
 
 ## Data
 CIC-IDS2017, file `Wednesday-workingHours.pcap_ISCX.csv` (about 225 MB), from the

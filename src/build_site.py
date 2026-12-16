@@ -13,5 +13,5 @@ out.mkdir(exist_ok=True)
 (out / "index.html").write_text(page.replace("__DATA__", json.dumps(data, separators=(",", ":"))),
                                 encoding="utf-8")
 # the page links to the paper PDF
-(out / "Naive_Bayes_IDS_Paper.pdf").write_bytes((root / "paper" / "Naive_Bayes_IDS_Paper.pdf").read_bytes())
+(out / "Group1_Naive_Bayes_Intrusion_Detection.pdf").write_bytes((root / "paper" / "Group1_Naive_Bayes_Intrusion_Detection.pdf").read_bytes())
 print("wrote", out / "index.html")
