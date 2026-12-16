@@ -22,7 +22,11 @@ from reportlab.platypus import (BaseDocTemplate, CondPageBreak, Frame, FrameBrea
                                 Spacer, Table, TableStyle)
 
 # ------------------------------------------------------------------ AUTHOR
-AUTHOR = ["[Your Name]", "[Department]", "[University]", "[email address]"]
+AUTHOR = [("Umar Sani", "24FA-038-CS"), ("Umair Jan", "24FA-009-CS"),
+          ("Muhammad Ahsan", "24FA-059-CS"), ("Muhammad Ahmad", "24FA-050-CS"),
+          ("Muhammad Anas Shaikh", "24FA-004-CS"), ("Muhammad Bilal", "24FA-036-CS"),
+          ("Muhammad Saad Mehmood", "23FA-009-CS")]
+DEPARTMENT = "Department of Computer Science"
 CODE_LINK = "https://github.com/Ahsan090/naive-bayes-ids-statistics"
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -182,7 +186,7 @@ MB = 0.75 * inch
 MT = 0.65 * inch
 GAP = 0.22 * inch
 CW = (PW - 2 * ML - GAP) / 2
-TITLE_H = 1.75 * inch
+TITLE_H = 2.15 * inch
 
 body = ParagraphStyle("body", fontName="T", fontSize=10, leading=11.6, alignment=TA_JUSTIFY,
                       firstLineIndent=10)
@@ -266,9 +270,13 @@ def build():
                        "of Naive Bayes Variants for Network Intrusion Detection",
                        ParagraphStyle("t", fontName="TB", fontSize=17, leading=20,
                                       alignment=TA_CENTER, spaceAfter=10)))
-    S.append(Paragraph("<br/>".join(AUTHOR),
-                       ParagraphStyle("a", fontName="T", fontSize=10.5, leading=12.5,
-                                      alignment=TA_CENTER)))
+    au = ParagraphStyle("a", fontName="T", fontSize=10, leading=11.5, alignment=TA_CENTER)
+    cells = [Paragraph(f"{n}<br/><font size=8.5>{r}</font>", au) for n, r in AUTHOR]
+    grid = [cells[i:i + 4] for i in range(0, len(cells), 4)]
+    grid[-1] += [""] * (4 - len(grid[-1]))
+    S.append(Table(grid, colWidths=[(PW - 2 * ML) / 4] * 4,
+                   style=[("VALIGN", (0, 0), (-1, -1), "TOP")]))
+    S.append(Paragraph(DEPARTMENT, au))
     S.append(FrameBreak())
     S.append(NextPageTemplate("later"))
 
@@ -758,7 +766,7 @@ def frame(x, y, w, h, name):
 if __name__ == "__main__":
     build()
     doc = BaseDocTemplate(str(OUT), pagesize=A4, title="Naive Bayes for Intrusion Detection",
-                          author=AUTHOR[0])
+                          author=", ".join(n for n, _ in AUTHOR))
     full, col = PH - MT - MB, [ML, ML + CW + GAP]
     doc.addPageTemplates([
         PageTemplate("first", [frame(ML, PH - MT - TITLE_H, PW - 2 * ML, TITLE_H, "title")] +
